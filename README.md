@@ -8,7 +8,7 @@ This repository is for my corpus project (Automatic Classification of Inner- and
 Fall2026-SLS775
 
 #### (Code Overview)
-[DescriptiveStats]
+[DescriptiveStats.ipynb]
 This file calculates descriptive statistics for Japanese essay length, measured in characters excluding whitespace. I used the code to calculate the total number of essays, total character count, mean, standard deviation, median, minimum, and maximum. 
 ##### (How to run)
 1. Open the file in Google Colab.
@@ -17,7 +17,7 @@ This file calculates descriptive statistics for Japanese essay length, measured 
 4. Select Runtime → Run all.
 5. The results will be displayed and automatically downloaded as descriptive_statistics.png.
 
-[FinalProject]
+[FinalProject.ipynb]
 This file contains the codes I used to classify inner-relationship (INRC) and outer-relationship (OUTRC) relative clauses in L1 and L2 Japanese essay writing. I used the same codes for both L1 and L2 analysis. The manually annotated sentences are divided into training (80%), development (10%), and test (10%) sets. Classification performance is evaluated using token accuracy, precision, recall, and F1 scores.
 ##### (How to run)
 1. Open the file in Google Colab.
