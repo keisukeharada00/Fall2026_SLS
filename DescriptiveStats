@@ -1,0 +1,246 @@
+from pathlib import Path
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import re
+
+from pathlib import Path
+
+# Specify the corpus folder path
+FOLDER_PATH = Path("/content/Data")
+
+# Verify the folder path
+if not FOLDER_PATH.is_dir():
+    raise FileNotFoundError(
+        f"Folder not found: {FOLDER_PATH}"
+    )
+
+print("Folder found:", FOLDER_PATH)
+
+# Collect text files
+text_files = sorted(
+    file for file in FOLDER_PATH.iterdir()
+    if file.is_file()
+    and file.suffix.lower() == ".txt"
+    and not file.name.startswith(".")
+)
+
+# Check the number of files
+if not text_files:
+    raise ValueError("No text files found.")
+
+print("Total text files:", len(text_files))
+
+# Display sample filenames
+print("\nFirst five files:")
+
+for file in text_files[:5]:
+    print(file.name)
+
+# Define a function to read text files
+def read_essay(file_path):
+
+    encodings = ["utf-8-sig", "cp932"]
+
+    for encoding in encodings:
+
+        try:
+            text = file_path.read_text(encoding=encoding)
+
+            if not text.strip():
+                raise ValueError(
+                    f"Empty file: {file_path.name}"
+                )
+
+            return text
+
+        except UnicodeDecodeError:
+            continue
+
+    raise ValueError(
+        f"Unable to decode file: {file_path.name}"
+    )
+
+
+# Define a text cleaning function
+def clean_essay(text):
+
+    # Standardize line endings
+    text = text.replace("\r\n", "\n")
+    text = text.replace("\r", "\n")
+
+    # Remove line breaks within sentences
+    cleaned_text = re.sub(
+        r"(?<![\u3002\uff0e\uff01\uff1f\u300d\u300f.!?\n])\n(?!\n)",
+        "",
+        text
+    )
+
+    return cleaned_text.strip()
+
+import re
+import pandas as pd
+
+# Create a list for corpus records
+essay_records = []
+
+for file in text_files:
+
+    # Read the original text
+    raw_text = read_essay(file)
+
+    # Clean the text
+    cleaned_text = clean_essay(raw_text)
+
+    # Count characters excluding whitespace
+    character_count = len(
+        re.sub(r"\s+", "", cleaned_text)
+    )
+
+    # Store essay information
+    essay_records.append({
+        "id": file.stem,
+        "filename": file.name,
+        "raw_text": raw_text,
+        "cleaned_text": cleaned_text,
+        "original_line_breaks": raw_text.count("\n"),
+        "remaining_line_breaks": cleaned_text.count("\n"),
+        "character_count": character_count
+    })
+
+# Create a dataframe
+corpus_df = pd.DataFrame(essay_records)
+
+# Display corpus information
+print("Total essays:", len(corpus_df))
+print("Dataframe shape:", corpus_df.shape)
+print("Duplicate IDs:", corpus_df["id"].duplicated().sum())
+
+# Preview the dataframe
+display(corpus_df.head())
+
+# Select character counts
+lengths = corpus_df["character_count"]
+
+# Calculate descriptive statistics
+descriptive_stats = pd.DataFrame({
+    "N": [len(lengths)],
+    "Total_characters": [lengths.sum()],
+    "Mean": [lengths.mean()],
+    "SD": [lengths.std()],
+    "Median": [lengths.median()],
+    "Min": [lengths.min()],
+    "Max": [lengths.max()],
+    "Q1": [lengths.quantile(0.25)],
+    "Q3": [lengths.quantile(0.75)],
+    "IQR": [
+        lengths.quantile(0.75)
+        - lengths.quantile(0.25)
+    ]
+})
+
+# Round numerical values
+descriptive_stats = descriptive_stats.round(2)
+
+# Display descriptive statistics
+display(descriptive_stats)
+
+# Display results vertically
+print(descriptive_stats.T.to_string(header=False))
+
+import matplotlib.pyplot as plt
+from google.colab import files
+
+# Create a copy of the descriptive statistics
+table_data = descriptive_stats.copy()
+
+# Format numerical values
+integer_columns = [
+    "N", "Total_characters", "Min", "Max"
+]
+
+for column in table_data.columns:
+
+    if column in integer_columns:
+        table_data[column] = table_data[column].map(
+            lambda x: f"{x:,.0f}"
+        )
+
+    else:
+        table_data[column] = table_data[column].map(
+            lambda x: f"{x:,.2f}"
+        )
+
+# Rename column headers
+table_data.columns = [
+    "N",
+    "Total Characters",
+    "Mean",
+    "SD",
+    "Median",
+    "Min",
+    "Max",
+    "Q1",
+    "Q3",
+    "IQR"
+]
+
+# Create a figure
+fig, ax = plt.subplots(figsize=(15, 2.5))
+
+ax.axis("off")
+
+# Add a table title
+ax.set_title(
+    "Descriptive Statistics of Essay Length",
+    fontsize=17,
+    fontweight="bold",
+    pad=20
+)
+
+# Create the table
+table = ax.table(
+    cellText=table_data.values,
+    colLabels=table_data.columns,
+    cellLoc="center",
+    colLoc="center",
+    loc="center",
+    colWidths=[
+        0.06, 0.17, 0.10, 0.09, 0.10,
+        0.08, 0.08, 0.08, 0.08, 0.08
+    ]
+)
+
+# Set font size and cell height
+table.auto_set_font_size(False)
+table.set_fontsize(13)
+table.scale(1, 2.2)
+
+# Format table appearance
+for (row, col), cell in table.get_celld().items():
+
+    cell.set_edgecolor("#B0B0B0")
+    cell.set_linewidth(0.7)
+
+    if row == 0:
+        cell.set_facecolor("#D9EAF7")
+        cell.set_text_props(weight="bold")
+    else:
+        cell.set_facecolor("white")
+
+# Save the figure
+image_path = "/content/descriptive_statistics.png"
+
+plt.savefig(
+    image_path,
+    dpi=300,
+    bbox_inches="tight",
+    pad_inches=0.2,
+    facecolor="white"
+)
+
+# Display the figure
+plt.show()
+
+# Download the image
+files.download(image_path)
